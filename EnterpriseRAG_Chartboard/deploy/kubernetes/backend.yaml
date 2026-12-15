@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: enterprise-rag-backend
+  labels:
+    app: enterprise-rag-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: enterprise-rag-backend
+  template:
+    metadata:
+      labels:
+        app: enterprise-rag-backend
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: ghcr.io/your-org/enterprise-rag-backend:latest
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: APP_ENV
+              value: production
+            - name: FRONTEND_ORIGINS
+              value: https://rag.example.com
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: jwt-secret
+            - name: BOOTSTRAP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: bootstrap-username
+                  optional: true
+            - name: BOOTSTRAP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: bootstrap-password
+                  optional: true
+            - name: AZURE_OPENAI_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: azure-openai-endpoint
+            - name: AZURE_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: azure-openai-api-key
+            - name: AZURE_OPENAI_CHAT_DEPLOYMENT
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: azure-openai-chat-deployment
+            - name: AZURE_OPENAI_EMBEDDING_DEPLOYMENT
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: azure-openai-embedding-deployment
+            - name: AZURE_SEARCH_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: azure-search-endpoint
+            - name: AZURE_SEARCH_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: enterprise-rag-secrets
+                  key: azure-search-api-key
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: enterprise-rag-backend
+spec:
+  selector:
+    app: enterprise-rag-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

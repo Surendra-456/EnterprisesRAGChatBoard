@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: enterprise-rag-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: enterprise-rag-frontend
+  template:
+    metadata:
+      labels:
+        app: enterprise-rag-frontend
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      containers:
+        - name: frontend
+          image: ghcr.io/your-org/enterprise-rag-frontend:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: enterprise-rag-frontend
+spec:
+  selector:
+    app: enterprise-rag-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: enterprise-rag
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["rag.example.com"]
+      secretName: enterprise-rag-tls
+  rules:
+    - host: rag.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: enterprise-rag-frontend
+                port:
+                  number: 80

@@ -1,0 +1,14 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+pydantic-settings==2.8.1
+SQLAlchemy==2.0.52
+PyJWT[crypto]==2.10.1
+python-multipart==0.0.20
+langchain==0.3.21
+langchain-openai==0.3.9
+azure-search-documents==11.6.0
+pymupdf==1.25.4
+python-docx==1.1.2
+pandas==2.3.3
+openpyxl==3.1.5
+psycopg[binary]==3.3.10
